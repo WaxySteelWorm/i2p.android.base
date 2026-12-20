@@ -7,10 +7,10 @@ import androidx.fragment.app.Fragment;
 
 import net.i2p.I2PAppContext;
 import net.i2p.android.wizard.ui.I2PDestinationFragment;
-import net.i2p.client.naming.NamingService;
+import net.i2p.data.Base32;
 import net.i2p.data.DataFormatException;
 import net.i2p.data.Destination;
-import net.i2p.client.naming.DummyNamingService;
+import net.i2p.crypto.Blinding;
 
 /**
  * A page asking for an I2P Destination.
@@ -19,9 +19,15 @@ import net.i2p.client.naming.DummyNamingService;
 public class I2PDestinationPage extends SingleTextFieldPage {
     private static final int BASE32_HASH_LENGTH = 52;   // 1 + Hash.HASH_LENGTH * 8 / 5
     private String mFeedback;
+    private final boolean allowPort;
 
     public I2PDestinationPage(ModelCallbacks callbacks, String title) {
+        this(callbacks, title, true);
+    }
+
+    public I2PDestinationPage(ModelCallbacks callbacks, String title, boolean allowPort) {
         super(callbacks, title);
+        this.allowPort = allowPort;
     }
 
     @Override
@@ -31,22 +37,35 @@ public class I2PDestinationPage extends SingleTextFieldPage {
 
     @Override
     public boolean isValid() {
-        String data = mData.getString(SIMPLE_DATA_KEY, "").split(":", 2)[0];
-        if (data.toLowerCase(Locale.US).endsWith(".b32.i2p")) { /* B32 */
-            if (data.length() == BASE32_HASH_LENGTH){
-                mFeedback = "";
-                return true;
+        String data = mData.getString(SIMPLE_DATA_KEY, "").trim();
+        if (data.contains(":")) {
+            if (!allowPort) {
+                mFeedback = "Enter the destination without a port";
+                return false;
             }
-            if (data.length() >= BASE32_HASH_LENGTH + 8) {
-                if (data.length() <= BASE32_HASH_LENGTH + 12) {
-                    mFeedback = "";
-                    return true;
+            data = data.split(":", 2)[0].trim();
+        }
+        String host = data.toLowerCase(Locale.US);
+        if (host.endsWith(".b32.i2p")) {
+            String key = host.substring(0, host.length() - 8);
+            mFeedback = "Invalid Base32 address";
+            if (key.length() != BASE32_HASH_LENGTH && key.length() < 56)
+                return false;
+            byte[] bytes = Base32.decode(key);
+            if (bytes == null || !Base32.encode(bytes).equals(key))
+                return false;
+            if (key.length() != BASE32_HASH_LENGTH) {
+                try {
+                    Blinding.decode(I2PAppContext.getGlobalContext(), host);
+                } catch (IllegalArgumentException invalid) {
+                    return false;
                 }
             }
-            mFeedback = "Invalid B32";
-            return false;
-        } else if (data.endsWith(".i2p")) { /* Domain */
-            // Valid
+        } else if (host.endsWith(".i2p")) {
+            if (host.startsWith(".") || host.contains("..") || host.matches(".*[\\s/].*")) {
+                mFeedback = "Invalid I2P name";
+                return false;
+            }
         } else if (data.length() >= 516) { /* B64 */
             try {
                 new Destination().fromBase64(data);
