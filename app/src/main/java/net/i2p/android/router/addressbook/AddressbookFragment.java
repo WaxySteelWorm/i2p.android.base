@@ -108,7 +108,7 @@ public class AddressbookFragment extends Fragment implements
             @Override
             public void onClick(View view) {
                 Intent wi = new Intent(getActivity(), AddressbookAddWizardActivity.class);
-                getParentFragment().startActivityForResult(wi, AddressbookContainer.ADD_WIZARD_REQUEST);
+                startActivity(wi);
             }
         });
 

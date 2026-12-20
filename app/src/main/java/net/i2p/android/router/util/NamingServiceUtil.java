@@ -29,49 +29,77 @@ public class NamingServiceUtil {
 
     public static void addFromWizard(Context context, String book, Bundle data) {
         Context app = context.getApplicationContext();
+        saveWizard(app, book, data, null, (message, existing) ->
+                Toast.makeText(app, message, Toast.LENGTH_LONG).show());
+    }
+
+    public interface Result {
+        void complete(int message, Destination existing);
+    }
+
+    public static void saveWizard(Context context, String book, Bundle data,
+                                  Destination expected, Result result) {
         Resources res = context.getResources();
         String name = pageValue(data, res.getString(R.string.addressbook_add_wizard_k_name));
-        String dest = pageValue(data, res.getString(R.string.addressbook_add_wizard_k_destination))
-                .split(":", 2)[0].trim();
-        String error = res.getString(R.string.addressbook_invalid_entry);
-        if (name.isEmpty() || dest.isEmpty()) {
-            Toast.makeText(app, error, Toast.LENGTH_LONG).show();
-            return;
-        }
+        String value = pageValue(data, res.getString(R.string.addressbook_add_wizard_k_destination));
+        save(res, book, name, value, expected, result);
+    }
 
+    public static void save(Resources res, String book, String name, String value,
+                            Destination expected, Result result) {
+        android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        Result reply = (message, existing) -> main.post(() -> result.complete(message, existing));
         android.os.AsyncTask.SERIAL_EXECUTOR.execute(() -> {
             try {
-                String host = toASCII(res, name);
+                String host = toASCII(res, name.trim());
+                String input = value.trim();
+                if (host.isEmpty() || host.contains("..") || input.isEmpty()) {
+                    reply.complete(R.string.addressbook_invalid_entry, null);
+                    return;
+                }
                 RouterContext ctx = Util.getRouterContext();
                 if (ctx == null) {
-                    notifyError(app, R.string.addressbook_add_failed);
+                    reply.complete(R.string.book_stopped, null);
+                    return;
+                }
+                NamingService ns = searchNamingService(ctx.namingService(), book);
+                if (ns == null) {
+                    reply.complete(R.string.book_write_failed, null);
                     return;
                 }
                 Destination destination;
-                if (dest.toLowerCase(Locale.US).endsWith(".i2p")) {
-                    destination = ctx.namingService().lookup(dest);
+                if (input.toLowerCase(Locale.US).endsWith(".i2p")) {
+                    destination = ctx.namingService().lookup(toASCII(res, input));
+                    if (destination == null) {
+                        reply.complete(R.string.book_unresolved, null);
+                        return;
+                    }
                 } else {
                     destination = new Destination();
-                    destination.fromBase64(dest);
+                    destination.fromBase64(input);
                 }
-                if (destination == null || destination.toBase64() == null) {
-                    notifyError(app, R.string.addressbook_invalid_entry);
+                // lookup() may fall back to another name (e.g. stripping www.).
+                java.util.Properties options = new java.util.Properties();
+                options.setProperty("list", book);
+                options.setProperty("file", book);
+                Destination current = ns.getEntries(options).get(host);
+                if (expected == null && current != null) {
+                    reply.complete(R.string.book_duplicate, current);
                     return;
                 }
-                NamingService ns = getNamingService(ctx, book);
-                if (ns.lookup(host) != null || !ns.putIfAbsent(host, destination))
-                    notifyError(app, R.string.addressbook_add_failed);
+                if (expected != null && !expected.equals(current)) {
+                    reply.complete(R.string.book_changed, null);
+                    return;
+                }
+                boolean ok = expected == null ? ns.putIfAbsent(host, destination, options)
+                        : ns.put(host, destination, options);
+                reply.complete(ok ? R.string.book_saved : R.string.book_write_failed, null);
             } catch (DataFormatException | IllegalArgumentException e) {
-                notifyError(app, R.string.addressbook_invalid_entry);
+                reply.complete(R.string.addressbook_invalid_entry, null);
             } catch (IllegalStateException e) {
-                notifyError(app, R.string.addressbook_add_failed);
+                reply.complete(R.string.book_write_failed, null);
             }
         });
-    }
-
-    private static void notifyError(Context app, int message) {
-        new android.os.Handler(app.getMainLooper()).post(() ->
-                Toast.makeText(app, message, Toast.LENGTH_LONG).show());
     }
 
     /** @return the NamingService for the current file name, or the root NamingService */
