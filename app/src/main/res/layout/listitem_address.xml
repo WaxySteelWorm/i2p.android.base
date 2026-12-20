@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:background="?attr/selectableItemBackground"
     android:layout_height="@dimen/listitem_height_one_line">
 
     <TextView
         android:id="@+id/host_name"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:singleLine="true"
+        android:ellipsize="end"
         android:layout_height="match_parent"
         android:gravity="center_vertical"
         android:paddingEnd="@dimen/listitem_horizontal_margin"
@@ -13,8 +17,10 @@
         android:paddingRight="@dimen/listitem_horizontal_margin"
         android:textAppearance="@style/TextAppearance.AppCompat.Primary" />
 
-    <View
-        android:layout_width="match_parent"
+    <ImageButton
+        android:id="@+id/address_actions"
+        android:layout_width="48dp"
         android:layout_height="match_parent"
-        android:background="?attr/selectableItemBackground" />
-</FrameLayout>
+        android:background="?attr/selectableItemBackground"
+        android:src="@drawable/address_more" />
+</LinearLayout>
