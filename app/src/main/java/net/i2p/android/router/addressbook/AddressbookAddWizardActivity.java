@@ -38,7 +38,7 @@ public class AddressbookAddWizardActivity extends AbstractWizardActivity {
     private SaveState state;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         state = new ViewModelProvider(this).get(SaveState.class);
         state.message.observe(this, message -> {
