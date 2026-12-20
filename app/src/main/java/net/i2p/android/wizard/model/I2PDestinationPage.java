@@ -19,9 +19,15 @@ import net.i2p.crypto.Blinding;
 public class I2PDestinationPage extends SingleTextFieldPage {
     private static final int BASE32_HASH_LENGTH = 52;   // 1 + Hash.HASH_LENGTH * 8 / 5
     private String mFeedback;
+    private final boolean allowPort;
 
     public I2PDestinationPage(ModelCallbacks callbacks, String title) {
+        this(callbacks, title, true);
+    }
+
+    public I2PDestinationPage(ModelCallbacks callbacks, String title, boolean allowPort) {
         super(callbacks, title);
+        this.allowPort = allowPort;
     }
 
     @Override
@@ -31,7 +37,14 @@ public class I2PDestinationPage extends SingleTextFieldPage {
 
     @Override
     public boolean isValid() {
-        String data = mData.getString(SIMPLE_DATA_KEY, "").trim().split(":", 2)[0].trim();
+        String data = mData.getString(SIMPLE_DATA_KEY, "").trim();
+        if (data.contains(":")) {
+            if (!allowPort) {
+                mFeedback = "Enter the destination without a port";
+                return false;
+            }
+            data = data.split(":", 2)[0].trim();
+        }
         String host = data.toLowerCase(Locale.US);
         if (host.endsWith(".b32.i2p")) {
             String key = host.substring(0, host.length() - 8);
