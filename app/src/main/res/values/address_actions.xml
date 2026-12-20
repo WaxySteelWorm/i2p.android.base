@@ -1,0 +1,10 @@
+<resources>
+    <string name="address_actions">Actions for %1$s</string>
+    <string name="book_copy_name">Copy hostname</string>
+    <string name="book_copy_destination">Copy Base64 destination</string>
+    <string name="book_edit">Edit destination</string>
+    <string name="book_delete">Delete</string>
+    <string name="book_deleted">Address deleted</string>
+    <string name="book_confirm_delete">Delete %1$s from %2$s?</string>
+    <string name="book_target">%1$s (%2$s)</string>
+</resources>

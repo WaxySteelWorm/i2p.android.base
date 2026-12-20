@@ -47,13 +47,23 @@ public class NamingServiceUtil {
 
     public static void save(Resources res, String book, String name, String value,
                             Destination expected, Result result) {
+        change(res, book, name, value, expected, result);
+    }
+
+    public static void delete(Resources res, String book, String name, Destination expected, Result result) {
+        if (expected == null) throw new IllegalArgumentException();
+        change(res, book, name, null, expected, result);
+    }
+
+    private static void change(Resources res, String book, String name, String value,
+                               Destination expected, Result result) {
         android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
         Result reply = (message, existing) -> main.post(() -> result.complete(message, existing));
         android.os.AsyncTask.SERIAL_EXECUTOR.execute(() -> {
             try {
                 String host = toASCII(res, name.trim());
-                String input = value.trim();
-                if (host.isEmpty() || host.contains("..") || input.isEmpty()) {
+                String input = value == null ? null : value.trim();
+                if (host.isEmpty() || host.contains("..") || (input != null && input.isEmpty())) {
                     reply.complete(R.string.addressbook_invalid_entry, null);
                     return;
                 }
@@ -68,7 +78,9 @@ public class NamingServiceUtil {
                     return;
                 }
                 Destination destination;
-                if (input.toLowerCase(Locale.US).endsWith(".i2p")) {
+                if (input == null) {
+                    destination = null;
+                } else if (input.toLowerCase(Locale.US).endsWith(".i2p")) {
                     destination = ctx.namingService().lookup(toASCII(res, input));
                     if (destination == null) {
                         reply.complete(R.string.book_unresolved, null);
@@ -89,6 +101,11 @@ public class NamingServiceUtil {
                 }
                 if (expected != null && !expected.equals(current)) {
                     reply.complete(R.string.book_changed, null);
+                    return;
+                }
+                if (destination == null) {
+                    reply.complete(ns.remove(host, options) ? R.string.book_deleted :
+                            R.string.book_write_failed, null);
                     return;
                 }
                 boolean ok = expected == null ? ns.putIfAbsent(host, destination, options)

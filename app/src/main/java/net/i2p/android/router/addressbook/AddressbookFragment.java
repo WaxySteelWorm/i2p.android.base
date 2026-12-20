@@ -129,6 +129,8 @@ public class AddressbookFragment extends Fragment implements
 
         // Set the adapter for the list view
         mAdapter = new AddressEntryAdapter(getActivity(), mCallback);
+        if (!android.content.Intent.ACTION_PICK.equals(requireActivity().getIntent().getAction()))
+            mAdapter.setActions(entry -> new AddressActions(requireActivity(), mBook, entry).show());
         mRecyclerView.setAdapter(mAdapter);
 
         // Build item decoration and add it to the RecyclerView

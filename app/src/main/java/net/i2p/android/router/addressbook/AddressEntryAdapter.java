@@ -17,6 +17,16 @@ import java.util.List;
 public class AddressEntryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> implements
         AlphanumericHeaderAdapter.SortedAdapter {
     private Context mCtx;
+    interface Actions {
+        void show(AddressEntry entry);
+    }
+
+    private Actions actions;
+
+    void setActions(Actions actions) {
+        this.actions = actions;
+    }
+
     private AddressbookFragment.OnAddressSelectedListener mListener;
     private List<AddressEntry> mAddresses;
 
@@ -113,6 +123,10 @@ public class AddressEntryAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
                 AddressViewHolder avh = (AddressViewHolder) holder;
                 avh.hostName.setText(address.getHostName());
 
+                View menu = avh.itemView.findViewById(R.id.address_actions);
+                menu.setVisibility(actions == null ? View.GONE : View.VISIBLE);
+                menu.setContentDescription(mCtx.getString(R.string.address_actions, address.getHostName()));
+                menu.setOnClickListener(v -> actions.show(address));
                 avh.itemView.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
