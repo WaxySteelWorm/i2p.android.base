@@ -32,7 +32,6 @@ import net.lucode.hackware.magicindicator.ViewPagerHelper;
 import net.lucode.hackware.magicindicator.buildins.commonnavigator.CommonNavigator;
 
 import net.i2p.android.router.R;
-import net.i2p.android.router.util.NamingServiceUtil;
 import net.lucode.hackware.magicindicator.buildins.commonnavigator.abs.CommonNavigatorAdapter;
 import net.lucode.hackware.magicindicator.buildins.commonnavigator.abs.IPagerIndicator;
 import net.lucode.hackware.magicindicator.buildins.commonnavigator.abs.IPagerTitleView;
@@ -43,8 +42,6 @@ import net.lucode.hackware.magicindicator.buildins.commonnavigator.titles.Simple
 public class AddressbookContainer extends Fragment
         implements AddressbookFragment.OnAddressSelectedListener,
         SearchView.OnQueryTextListener {
-    public static final int ADD_WIZARD_REQUEST = 1;
-    public static final String ADD_WIZARD_DATA = "add_wizard_data";
     private MagicIndicator mPageIndicator;
 
     /**
@@ -214,17 +211,6 @@ public class AddressbookContainer extends Fragment
             getChildFragmentManager().putFragment(outState, FRAGMENT_ROUTER, mRouterFrag);
         if (mPrivateFrag != null)
             getChildFragmentManager().putFragment(outState, FRAGMENT_PRIVATE, mPrivateFrag);
-    }
-
-    @Override
-    public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == ADD_WIZARD_REQUEST &&
-                resultCode == Activity.RESULT_OK) {
-            // Save the new entry
-            Bundle entryData = data == null ? null : data.getBundleExtra(ADD_WIZARD_DATA);
-            NamingServiceUtil.addFromWizard(requireContext(), AddressbookFragment.PRIVATE_BOOK, entryData);
-            // The loader will be notified by the NamingService
-        }
     }
 
     // AddressbookFragment.OnAddressSelectedListener

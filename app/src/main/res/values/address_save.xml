@@ -1,0 +1,11 @@
+<resources>
+    <string name="book_add_prompt">Add this entry to the private address book?</string>
+    <string name="book_add">Add</string>
+    <string name="book_stopped">Start I2P before saving this entry.</string>
+    <string name="book_write_failed">Could not write to this address book. Check storage and try again.</string>
+    <string name="book_unresolved">Address not found. Check the destination or try again when connected.</string>
+    <string name="book_duplicate">This name is already in the private address book. Replace its destination?</string>
+    <string name="book_replace">Replace</string>
+    <string name="book_changed">This entry has changed. Reopen it before trying again.</string>
+    <string name="book_saved">Address saved</string>
+</resources>

@@ -45,6 +45,7 @@ public class AddressEntryLoader extends AsyncTaskLoader<List<AddressEntry>> impl
         Properties searchProps = new Properties();
         // Needed for HostsTxtNamingService
         searchProps.setProperty("file", mBook);
+        searchProps.setProperty("list", mBook);
         if (mFilter != null && mFilter.length() > 0)
             searchProps.setProperty("search", mFilter);
 
@@ -150,25 +151,31 @@ public class AddressEntryLoader extends AsyncTaskLoader<List<AddressEntry>> impl
         // should be released here.
     }
 
+    private void refresh() {
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            if (!isReset()) onContentChanged();
+        });
+    }
+
     // NamingServiceListener
 
     @Override
     public void configurationChanged(NamingService ns) {
-        onContentChanged();
+        refresh();
     }
 
     @Override
     public void entryAdded(NamingService ns, String hostname, Destination dest, Properties options) {
-        onContentChanged();
+        refresh();
     }
 
     @Override
     public void entryChanged(NamingService ns, String hostname, Destination dest, Properties options) {
-        onContentChanged();
+        refresh();
     }
 
     @Override
     public void entryRemoved(NamingService ns, String hostname) {
-        onContentChanged();
+        refresh();
     }
 }
