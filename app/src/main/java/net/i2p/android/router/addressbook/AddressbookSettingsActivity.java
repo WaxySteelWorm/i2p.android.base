@@ -32,6 +32,8 @@ public class AddressbookSettingsActivity extends AppCompatActivity {
     private Button saveButton;
     private AtomicFile subscriptions;
     private boolean loaded;
+    private String original = "";
+    private androidx.appcompat.app.AlertDialog discardDialog;
 
     private final LocaleManager localeManager = new LocaleManager();
 
@@ -40,6 +42,7 @@ public class AddressbookSettingsActivity extends AppCompatActivity {
         localeManager.onCreate(this);
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         setContentView(R.layout.activity_addressbook_settings);
 
         // Set the action bar
@@ -52,6 +55,14 @@ public class AddressbookSettingsActivity extends AppCompatActivity {
         subscriptions = new AtomicFile(new File(getFilesDir(), "addressbook/subscriptions.txt"));
         saveButton.setOnClickListener(v -> save());
         loaded = savedInstanceState != null && savedInstanceState.getBoolean("loaded");
+        if (loaded)
+            original = savedInstanceState.getString("original", "");
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                leaveEditor();
+            }
+        });
         setEditing(loaded);
         if (!loaded)
             IO.execute(this::load);
@@ -62,6 +73,26 @@ public class AddressbookSettingsActivity extends AppCompatActivity {
         super.onSaveInstanceState(state);
         // Android restores the EditText, including any unsaved changes.
         state.putBoolean("loaded", loaded);
+        state.putString("original", original);
+    }
+
+    @Override
+    public boolean onSupportNavigateUp() {
+        leaveEditor();
+        return true;
+    }
+
+    private void leaveEditor() {
+        if (!loaded || original.contentEquals(editor.getText())) {
+            finish();
+            return;
+        }
+        if (discardDialog != null && discardDialog.isShowing()) return;
+        discardDialog = new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.subscriptions_discard_title)
+                .setNegativeButton(R.string.subscriptions_keep, null)
+                .setPositiveButton(R.string.subscriptions_discard, (dialog, which) -> finish())
+                .show();
     }
 
     private void setEditing(boolean enabled) {
@@ -74,6 +105,7 @@ public class AddressbookSettingsActivity extends AppCompatActivity {
             String text = new String(subscriptions.readFully(), StandardCharsets.UTF_8);
             main.post(() -> {
                 if (isDestroyed() || isFinishing()) return;
+                original = text;
                 editor.setText(text);
                 loaded = true;
                 setEditing(true);
@@ -93,6 +125,7 @@ public class AddressbookSettingsActivity extends AppCompatActivity {
             boolean success = write(subscriptions, text);
             main.post(() -> {
                 if (isDestroyed() || isFinishing()) return;
+                if (success) original = text;
                 saveButton.setEnabled(true);
                 Toast.makeText(this, success ? R.string.subscriptions_saved :
                         R.string.subscriptions_write_failed, Toast.LENGTH_SHORT).show();

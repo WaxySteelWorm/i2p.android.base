@@ -1,0 +1,5 @@
+<resources>
+    <string name="subscriptions_discard_title">Discard unsaved subscription changes?</string>
+    <string name="subscriptions_keep">Keep editing</string>
+    <string name="subscriptions_discard">Discard</string>
+</resources>
